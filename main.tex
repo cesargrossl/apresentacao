@@ -1,0 +1,241 @@
+%% Código LaTeX/Beamer para a Aula 5 de Arduino
+%% Versão FINAL com slide de título [plain] para remover o cabeçalho.
+
+\documentclass{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{tikz}
+
+% --- PACOTES PARA ESTILIZAR O CÓDIGO ---
+\usepackage{listings}
+\usepackage{xcolor}
+
+\usetheme{Singapore}
+
+% --- CUSTOMIZAÇÃO DE CORES DO TEMA "AZUL ARDUINO" ---
+\definecolor{ArduinoBlue}{RGB}{0, 151, 156}
+\setbeamercolor{structure}{fg=ArduinoBlue}
+
+% --- COR SEMI-TRANSPARENTE SEGURA PARA A CAIXA DE TÍTULO ---
+\setbeamercolor{titlebox}{bg=black!70, fg=white}
+
+
+% --- DEFINIÇÃO DE CORES E ESTILOS PARA O CÓDIGO (TEMA CLARO) ---
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.95}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\footnotesize\ttfamily,
+    breakatwhitespace=false, breaklines=true, captionpos=b, keepspaces=true,
+    numbers=left, numbersep=5pt, showspaces=false, showstringspaces=false,
+    showtabs=false, tabsize=2, frame=tb,
+}
+
+\lstset{
+    style=mystyle, language=C++,
+    morekeywords={HIGH, LOW, INPUT, OUTPUT, pinMode, digitalWrite, digitalRead, delay, analogRead, analogWrite, map, tone, noTone, Serial, begin, print, println}
+}
+
+\title{Curso de Arduino para Iniciantes – Aula 5}
+\subtitle{Interface com Sensores e Monitor Serial}
+\author{Professores Lucas e Alana}
+\date{21 de Agosto de 2025}
+
+\begin{document}
+
+% --- SLIDE 1: TÍTULO (MÉTODO SIMPLES E SEGURO) ---
+{ 
+  \usebackgroundtemplate{%
+    \includegraphics[width=\paperwidth,height=\paperheight]{figuras/fundo.jpg}
+  }
+  % A opção [plain] remove o cabeçalho e rodapé APENAS neste slide.
+  \begin{frame}[plain]
+\usebackgroundtemplate{%
+\includegraphics [width=\paperwidth,height=\paperheight]{figuras/fundo.jpg}%
+}
+\vfill
+\centering
+\begin{tikzpicture}
+\node [
+fill=black,
+fill opacity=0.7,
+text=white,
+text opacity=1,
+inner sep=20pt,
+rounded corners=10pt,
+align=center,
+text width=0.8\textwidth
+] (titlebox) {
+\usebeamerfont{title}\inserttitle\par
+\ifx\insertsubtitle@empty\else\par{\usebeamerfont{subtitle}\insertsubtitle}\fi\par
+\vspace{1cm}
+\usebeamerfont{author}\insertauthor\par
+\usebeamerfont{date}\insertdate
+};
+\end{tikzpicture}
+\vfill
+\end{frame}
+}
+
+% --- SEÇÃO 1: INTRODUÇÃO ---
+\section{Introdução}
+
+\begin{frame}
+  \frametitle{Objetivos da Aula de Hoje \hfill \tiny\color{gray}{Acumulado: 5 min | 19:05}}
+  \begin{itemize}
+    \item Aprender a usar o \textbf{Monitor Serial} para ver o que o Arduino está "pensando".
+    \item Interfacear com o sensor de luminosidade \textbf{LDR}.
+    \item Interfacear com o sensor de temperatura \textbf{LM35}.
+    \item \textbf{Prática 1:} Criar um leitor de luz ambiente e exibir os dados.
+    \item \textbf{Prática 2:} Construir um termômetro digital funcional.
+  \end{itemize}
+\end{frame}
+
+% --- SEÇÃO 2: A FERRAMENTA ESSENCIAL ---
+\section{O Monitor Serial}
+
+\begin{frame}
+    \frametitle{A Janela para o Cérebro do Arduino \hfill \tiny\color{gray}{Acumulado: 15 min | 19:15}}
+    \begin{itemize}
+        \item O Monitor Serial é uma janela de texto que cria um canal de comunicação entre o Arduino e o computador via cabo USB.
+        \item É a nossa principal ferramenta para \textbf{depurar (debuggar)} o código e \textbf{visualizar dados} de sensores em tempo real.
+    \end{itemize}
+    \vspace{1cm}
+    \textbf{Como Usar:}
+    \begin{itemize}
+        \item No \texttt{setup()}, inicie a comunicação com \texttt{Serial.begin(9600);}.
+        \item No \texttt{loop()}, use \texttt{Serial.println(variavel);} para enviar o valor de uma variável e pular a linha.
+        \item Para abrir, clique no ícone da \alert{lupa} no canto superior direito da IDE do Arduino.
+    \end{itemize}
+\end{frame}
+
+% --- SEÇÃO 3: PRÁTICA 1 ---
+\section{Prática 1: Leitor de Luz}
+
+\begin{frame}
+    \frametitle{Sensor de Luminosidade: LDR \hfill \tiny\color{gray}{Acumulado: 25 min | 19:25}}
+    \begin{itemize}
+        \item \textbf{LDR:} Resistor Dependente de Luz. Sua resistência \textbf{diminui} com mais luz.
+        \item \textbf{Como ler?} Usamos um circuito \textbf{divisor de tensão} para converter a variação de resistência em uma variação de tensão que o Arduino pode ler com \texttt{analogRead()}.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Montagem do Leitor de Luz \hfill \tiny\color{gray}{Acumulado: 40 min | 19:40}}
+  \textbf{Componentes:} 1 LDR, 1 Resistor 10k$\Omega$.
+  \vspace{1cm}
+  \textbf{Fluxo de Trabalho:}
+  \begin{enumerate}
+    \item \textbf{Eu demonstro no Tinkercad:} Monto o circuito divisor de tensão, conectando a saída ao pino \texttt{A0}.
+    \item \textbf{Agora, vocês:} Montem o circuito físico correspondente.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[fragile]
+  \frametitle{Código do Leitor de Luz \hfill \tiny\color{gray}{Acumulado: 55 min | 19:55}}
+  \begin{lstlisting}
+const int PINO_LDR = A0;
+
+void setup() {
+  // Inicia a comunicacao serial
+  Serial.begin(9600);
+}
+
+void loop() {
+  // Le o valor do pino A0 (entre 0 e 1023)
+  int valorLuz = analogRead(PINO_LDR);
+
+  // Envia o valor lido para o Monitor Serial
+  Serial.print("Valor do Sensor de Luz: ");
+  Serial.println(valorLuz);
+
+  delay(500); // Pausa para nao sobrecarregar o monitor
+}
+  \end{lstlisting}
+\end{frame}
+
+% --- SEÇÃO 4: PRÁTICA 2 ---
+\section{Prática 2: Termômetro}
+
+\begin{frame}
+    \frametitle{Sensor de Temperatura: LM35 \hfill \tiny\color{gray}{Acumulado: 65 min | 20:05}}
+    \begin{itemize}
+        \item O LM35 é um sensor de precisão que gera uma tensão de saída \textbf{diretamente proporcional} à temperatura em Graus Celsius.
+        \item \textbf{A Regra:} Para cada \textbf{1°C}, a tensão na sua saída aumenta em **10 milivolts (0.01V)**.
+        \item Nossa tarefa no código será ler a tensão e aplicar a fórmula para convertê-la de volta para °C.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Montagem do Termômetro \hfill \tiny\color{gray}{Acumulado: 80 min | 20:20}}
+  \textbf{Componentes:} 1 Sensor LM35.
+  \vspace{1cm}
+  \textbf{Fluxo de Trabalho:}
+  \begin{enumerate}
+    \item \textbf{Eu demonstro no Tinkercad:} Conecto os 3 pinos do LM35: 5V, GND e o pino de saída em \texttt{A1}.
+    \item \textbf{Agora, vocês:} Montem o circuito físico. É bem simples!
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}[fragile]
+  \frametitle{Código do Termômetro Digital \hfill \tiny\color{gray}{Acumulado: 100 min | 20:40}}
+  \begin{lstlisting}
+const int PINO_LM35 = A1;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  // Le o valor bruto do sensor (0-1023)
+  int valorLido = analogRead(PINO_LM35);
+
+  // Converte o valor lido diretamente para Graus C
+  float temperaturaC = (valorLido / 1023.0) * 500.0;
+
+  // Exibe a temperatura formatada no Monitor Serial
+  Serial.print("Temperatura: ");
+  Serial.print(temperaturaC);
+  Serial.println(" C");
+
+  delay(1000);
+}\end{lstlisting}
+\end{frame}
+
+
+% --- SEÇÃO 5: CONCLUSÃO ---
+\section{Conclusão}
+
+\begin{frame}
+  \frametitle{Desafios e Dúvidas \hfill \tiny\color{gray}{Fim: 21:00}}
+    \begin{itemize}
+    \item \textbf{Desafios (Opcional):}
+    \begin{itemize}
+        \item Faça a intensidade de um LED ser controlada pelo LDR (luz noturna automática).
+        \item Crie um alarme: se o LM35 ler mais de 30°C, faça um buzzer apitar.
+    \end{itemize}
+    \vspace{1cm}
+    \item \textbf{Recapitulando:}
+    \begin{itemize}
+        \item Dominamos o Monitor Serial como ferramenta de depuração.
+        \item Lemos dados de um LDR e de um LM35.
+        \item Aprendemos a converter dados brutos de sensores em unidades úteis (como °C).
+    \end{itemize}
+  \end{itemize}
+  
+  \vspace{1cm}
+  \centering
+  \Large Dúvidas?
+\end{frame}
+
+\end{document}
